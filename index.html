@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Portal - Sanatana Sanskriti Sansthaan</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f6f9;
+      color: #333;
+    }
+    header {
+      background: #4a148c;
+      color: #fff;
+      padding: 15px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    header p {
+      margin: 5px 0 0;
+      font-size: 14px;
+    }
+    .container {
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    select, button {
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    .file-list {
+      margin-top: 20px;
+    }
+    .file-item {
+      background: #fff;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .file-item span {
+      font-size: 14px;
+    }
+    .file-item a {
+      text-decoration: none;
+      background: #4a148c;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+    @media (max-width: 600px) {
+      header h1 { font-size: 18px; }
+      .file-item { flex-direction: column; align-items: flex-start; }
+      .file-item a { margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sanatana Sanskriti Sansthaan</h1>
+    <p>Vedic College of Culture and Heritage</p>
+  </header>
+
+  <div class="container">
+    <h2>Select Course</h2>
+    <select id="courseSelect" onchange="filterFiles()">
+      <option value="">-- Select Course --</option>
+    </select>
+
+    <div class="file-list" id="fileList"></div>
+  </div>
+
+  <script>
+    const sheetID = "https://docs.google.com/spreadsheets/d/1-HPFjYkPfwNorYsS4D7cPv6y5kE2ODU8ZslYKX1Gcv0/edit?usp=sharing"; // 👈 यहां अपना Sheet ID डालें
+    const sheetName = "Sheet1";
+    const url = `https://docs.google.com/spreadsheets/d/${sheetID}/gviz/tq?tqx=out:json&sheet=${sheetName}`;
+
+    let allFiles = [];
+
+    fetch(url)
+      .then(res => res.text())
+      .then(data => {
+        const json = JSON.parse(data.substr(47).slice(0, -2));
+        const rows = json.table.rows;
+
+        rows.forEach(row => {
+          const course = row.c[0]?.v;
+          const fileName = row.c[1]?.v;
+          const fileLink = row.c[2]?.v;
+
+          if (fileLink && fileLink.endsWith(".pdf")) {
+            allFiles.push({ course, fileName, fileLink });
+          }
+        });
+
+        // unique courses
+        const courses = [...new Set(allFiles.map(f => f.course))];
+        const courseSelect = document.getElementById("courseSelect");
+        courses.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c;
+          opt.textContent = c;
+          courseSelect.appendChild(opt);
+        });
+      });
+
+    function filterFiles() {
+      const selectedCourse = document.getElementById("courseSelect").value;
+      const list = document.getElementById("fileList");
+      list.innerHTML = "";
+
+      const files = allFiles.filter(f => f.course === selectedCourse);
+
+      if (files.length === 0) {
+        list.innerHTML = "<p>No files available.</p>";
+      } else {
+        files.forEach(f => {
+          const div = document.createElement("div");
+          div.className = "file-item";
+          div.innerHTML = `<span>${f.fileName}</span> 
+                           <a href="${f.fileLink}" target="_blank">Download</a>`;
+          list.appendChild(div);
+        });
+      }
+    }
+  </script>
+</body>
+</html>
